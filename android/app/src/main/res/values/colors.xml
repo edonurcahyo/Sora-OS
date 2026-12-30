@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sora Clear Glass - Light Mode (Sora Sky) -->
+    <color name="sora_primary">#0284C7</color>
+    <color name="sora_on_primary">#FFFFFF</color>
+    <color name="sora_accent">#4338CA</color>
+    <color name="sora_bg_surface">#F0F9FF</color>
+    <color name="sora_bg_card">#FFFFFF</color>
+    <color name="sora_glass_dock">#9EFFFFFF</color>
+    <color name="sora_glass_border">#1A0F172A</color>
+    <color name="sora_scrim_drawer">#D6F0F9FF</color>
+    <color name="sora_divider">#1A0F172A</color>
+    <color name="sora_text_primary">#0F172A</color>
+    <color name="sora_text_secondary">#475569</color>
+    <color name="sora_text_muted">#64748B</color>
+    <color name="sora_destructive">#DC2626</color>
+    <color name="sora_on_destructive">#FFFFFF</color>
+    <color name="sora_home_text">#FFFFFF</color>
+    <color name="sora_home_shadow">#B3000000</color>
+</resources>

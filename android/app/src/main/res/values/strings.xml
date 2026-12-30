@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sora OS</string>
+    <string name="settings_title">Sora OS Settings</string>
+    <string name="search_apps_hint">Search apps</string>
+    <string name="search_pill_label">Search</string>
+    <string name="open_drawer_cd">Open App Drawer</string>
+    <string name="close_drawer_cd">Close App Drawer</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_results_title">No apps match \"%1$s\"</string>
+    <string name="no_results_subtitle">Try a shorter name or clear the category filter.</string>
+    <string name="cat_all">All</string>
+    <string name="cat_favorites">Favorites</string>
+    <string name="cat_social">Social</string>
+    <string name="cat_media">Media</string>
+    <string name="cat_productivity">Productivity</string>
+    <string name="cat_tools">Tools</string>
+    <string name="cat_games">Games</string>
+    <string name="cat_system">System</string>
+    <string name="cat_other">Other</string>
+    <string name="home_menu_wallpaper">Change Wallpaper</string>
+    <string name="home_menu_widgets">Add Widget</string>
+    <string name="home_menu_settings">Sora OS Settings</string>
+    <string name="home_menu_default">Set as Default Home</string>
+    <string name="home_menu_reset_layout">Reset Layout</string>
+    <string name="action_add_dock">Pin to Dock</string>
+    <string name="action_remove_dock">Remove from Dock</string>
+    <string name="action_favorite">Add to Favorites</string>
+    <string name="action_unfavorite">Remove Favorite</string>
+    <string name="action_hide">Hide App</string>
+    <string name="action_app_info">App Info</string>
+    <string name="action_uninstall">Uninstall</string>
+    <string name="widget_remove">Remove widget</string>
+    <string name="widget_add_button">Add Android Widget</string>
+    <string name="widget_empty_hint">Pin native Android widgets here for quick glanceable info.</string>
+    <string name="widget_panel_title">Widgets</string>
+    <string name="launch_error">Unable to open %1$s</string>
+    <string name="settings_reset_done">Settings reset to defaults</string>
+    <string name="settings_backup_copied">Settings JSON copied to clipboard</string>
+    <string name="settings_restore_ok">Settings restored from clipboard</string>
+    <string name="settings_restore_fail">Clipboard does not contain valid Sora OS settings JSON</string>
+</resources>

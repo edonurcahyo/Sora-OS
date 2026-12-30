@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SoraOS" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/sora_primary</item>
+        <item name="colorAccent">@color/sora_accent</item>
+        <item name="android:colorBackground">@color/sora_bg_surface</item>
+        <item name="android:textColorPrimary">@color/sora_text_primary</item>
+        <item name="android:textColorSecondary">@color/sora_text_secondary</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.SoraOS.Launcher" parent="Theme.SoraOS">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.SoraOS.Settings" parent="Theme.SoraOS">
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowBackground">@color/sora_bg_surface</item>
+    </style>
+</resources>

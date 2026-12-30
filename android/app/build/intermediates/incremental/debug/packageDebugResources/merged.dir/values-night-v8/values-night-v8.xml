@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sora_accent">#7C3AED</color>
+    <color name="sora_bg_card">#192134</color>
+    <color name="sora_bg_surface">#0F172A</color>
+    <color name="sora_destructive">#EF4444</color>
+    <color name="sora_divider">#1FFFFFFF</color>
+    <color name="sora_glass_border">#29FFFFFF</color>
+    <color name="sora_glass_dock">#850F172A</color>
+    <color name="sora_home_shadow">#B3000000</color>
+    <color name="sora_home_text">#FFFFFF</color>
+    <color name="sora_on_destructive">#FFFFFF</color>
+    <color name="sora_on_primary">#FFFFFF</color>
+    <color name="sora_primary">#6366F1</color>
+    <color name="sora_scrim_drawer">#B8020617</color>
+    <color name="sora_text_muted">#94A3B8</color>
+    <color name="sora_text_primary">#F8FAFC</color>
+    <color name="sora_text_secondary">#CBD5E1</color>
+</resources>

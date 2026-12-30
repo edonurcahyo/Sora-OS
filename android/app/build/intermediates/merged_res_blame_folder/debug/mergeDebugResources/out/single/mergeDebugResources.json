@@ -1,0 +1,46 @@
+[
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_chevron_up.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_chevron_up.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_plus.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_plus.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_settings.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_settings.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_close.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_close.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_trash.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_trash.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_search.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_search.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_widget.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_widget.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_wallpaper.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_wallpaper.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_grid.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_grid.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_back.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_back.xml"
+    },
+    {
+        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_sora_logo.xml.flat",
+        "source": "com.soraos.launcher.app-main-28:/drawable/ic_sora_logo.xml"
+    }
+]

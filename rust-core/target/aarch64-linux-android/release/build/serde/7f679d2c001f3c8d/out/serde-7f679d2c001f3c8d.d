@@ -1,0 +1,14 @@
+C:\xampp\htdocs\Sora OS\rust-core\target\aarch64-linux-android\release\build\serde/7f679d2c001f3c8d\out\serde-7f679d2c001f3c8d.d: C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\lib.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\integer128.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\mod.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\de.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\ser.rs C:\xampp\htdocs\Sora\ OS\rust-core\target\aarch64-linux-android\release\build\serde/6e31e4a95daa9ace\out/private.rs
+
+C:\xampp\htdocs\Sora OS\rust-core\target\aarch64-linux-android\release\build\serde/7f679d2c001f3c8d\out\libserde-7f679d2c001f3c8d.rlib: C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\lib.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\integer128.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\mod.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\de.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\ser.rs C:\xampp\htdocs\Sora\ OS\rust-core\target\aarch64-linux-android\release\build\serde/6e31e4a95daa9ace\out/private.rs
+
+C:\xampp\htdocs\Sora OS\rust-core\target\aarch64-linux-android\release\build\serde/7f679d2c001f3c8d\out\libserde-7f679d2c001f3c8d.rmeta: C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\lib.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\integer128.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\mod.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\de.rs C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\ser.rs C:\xampp\htdocs\Sora\ OS\rust-core\target\aarch64-linux-android\release\build\serde/6e31e4a95daa9ace\out/private.rs
+
+C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\lib.rs:
+C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\integer128.rs:
+C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\mod.rs:
+C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\de.rs:
+C:\Users\ASUS\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.230\src\private\ser.rs:
+C:\xampp\htdocs\Sora\ OS\rust-core\target\aarch64-linux-android\release\build\serde/6e31e4a95daa9ace\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\xampp\\htdocs\\Sora OS\\rust-core\\target\\aarch64-linux-android\\release\\build\\serde/6e31e4a95daa9ace\\out
