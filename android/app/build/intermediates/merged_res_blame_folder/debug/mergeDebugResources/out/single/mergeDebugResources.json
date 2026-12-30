@@ -1,46 +1,50 @@
 [
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_chevron_up.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_chevron_up.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_trash.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_trash.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_plus.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_plus.xml"
+        "merged": "com.soraos.launcher.app-debug-26:/raw_comet_preset.json.flat",
+        "source": "com.soraos.launcher.app-main-28:/raw/comet_preset.json"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_settings.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_settings.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_search.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_search.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_close.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_close.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_plus.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_plus.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_trash.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_trash.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_back.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_back.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_search.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_search.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_widget.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_widget.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_widget.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_widget.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_chevron_up.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_chevron_up.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_wallpaper.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_wallpaper.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_settings.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_settings.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_grid.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_grid.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_wallpaper.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_wallpaper.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_back.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_back.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_close.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_close.xml"
     },
     {
-        "merged": "com.soraos.launcher.app-debug-26:/drawable_ic_sora_logo.xml.flat",
-        "source": "com.soraos.launcher.app-main-28:/drawable/ic_sora_logo.xml"
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_sora_logo.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_sora_logo.xml"
+    },
+    {
+        "merged": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-debug-26:\\drawable_ic_grid.xml.flat",
+        "source": "C:\\Users\\ASUS\\.gradle\\daemon\\8.7\\com.soraos.launcher.app-main-28:\\drawable\\ic_grid.xml"
     }
 ]

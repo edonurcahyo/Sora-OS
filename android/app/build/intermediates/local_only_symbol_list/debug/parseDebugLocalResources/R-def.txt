@@ -40,6 +40,7 @@ drawable ic_sora_logo
 drawable ic_trash
 drawable ic_wallpaper
 drawable ic_widget
+raw comet_preset
 string action_add_dock
 string action_app_info
 string action_favorite

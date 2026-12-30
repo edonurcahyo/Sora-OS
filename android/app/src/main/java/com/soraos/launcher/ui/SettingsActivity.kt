@@ -86,10 +86,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        palette = SoraTheme.resolve(this, settings.themeMode)
+        palette = SoraTheme.resolve(this, settings.themeMode, settings.accentColor)
         root.setBackgroundColor(palette.bgSurface)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
@@ -148,18 +146,42 @@ class SettingsActivity : AppCompatActivity() {
             addDivider(card)
             addChoiceRow(
                 card,
+                "Accent Color",
+                settings.accentColor,
+                listOf(
+                    "#0A84FF" to "Comet Sky Blue (#0A84FF)",
+                    "#6366F1" to "Sora Indigo (#6366F1)",
+                    "#0284C7" to "Ocean Blue (#0284C7)",
+                    "#7C3AED" to "Dream Violet (#7C3AED)"
+                ),
+                settings.accentColor
+            ) { v -> update { it.copy(accentColor = v) } }
+            addDivider(card)
+            addChoiceRow(
+                card,
                 "Icon Shape",
-                settings.iconShape.replaceFirstChar { it.uppercase() },
-                listOf("squircle" to "Squircle (24%)", "circle" to "Circular (50%)"),
-                settings.iconShape
-            ) { v -> update { it.copy(iconShape = v) } }
+                if (settings.iconShape == "circle") "Circular" else "Squircle (${settings.iconCornerPct}%)",
+                listOf("squircle:26" to "Comet Squircle (26%)", "squircle:22" to "Soft Squircle (22%)", "circle:50" to "Circular (50%)"),
+                "${settings.iconShape}:${settings.iconCornerPct}"
+            ) { v ->
+                val (shape, pct) = v.split(":")
+                update { it.copy(iconShape = shape, iconCornerPct = pct.toInt()) }
+            }
             addDivider(card)
             addSliderRow(card, "Icon Size", "${settings.iconSizeDp} dp", settings.iconSizeDp - 44, 24) { prog ->
                 update { it.copy(iconSizeDp = 44 + prog) }
             }
             addDivider(card)
+            addSliderRow(card, "Clock Size", "${settings.clockSizeSp} sp", settings.clockSizeSp - 40, 44, 40, "sp") { prog ->
+                update { it.copy(clockSizeSp = 40 + prog) }
+            }
+            addDivider(card)
             addSwitchRow(card, "Show Home Labels", "Display app names under Home icons", settings.showLabels) { checked ->
                 update { it.copy(showLabels = checked) }
+            }
+            addDivider(card)
+            addSwitchRow(card, "Show Search Pill", "Display floating Search button above dock", settings.showSearchPill) { checked ->
+                update { it.copy(showSearchPill = checked) }
             }
             addDivider(card)
             val blurNote = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -212,6 +234,14 @@ class SettingsActivity : AppCompatActivity() {
                 listOf("4" to "4 icons", "5" to "5 icons"),
                 settings.dockSize.toString()
             ) { v -> update { it.copy(dockSize = v.toInt()) } }
+            addDivider(card)
+            addSliderRow(card, "Dock Glass Opacity", "${settings.dockGlassOpacityPct}%", settings.dockGlassOpacityPct - 10, 75, 10, "%") { prog ->
+                update { it.copy(dockGlassOpacityPct = 10 + prog) }
+            }
+            addDivider(card)
+            addSliderRow(card, "Dock Corner Radius", "${settings.dockCornerDp} dp", settings.dockCornerDp - 16, 30, 16, "dp") { prog ->
+                update { it.copy(dockCornerDp = 16 + prog) }
+            }
         }
 
         // Gestures & Motion
@@ -241,8 +271,38 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         // Privacy & Data
-        addSectionTitle("Apps & Backup")
+        addSectionTitle("Comet OS & Backup")
         addCard { card ->
+            addActionRow(card, "Import Comet OS Backup", "Parse comet_backup JSON from clipboard via Rust Core") {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val text = cm.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+                if (text.contains("\"comet_backup\"")) {
+                    val imported = store.importCometBackupJson(text)
+                    if (imported != null) {
+                        settings = imported
+                        render()
+                        Toast.makeText(
+                            this,
+                            "Imported Comet OS (${imported.homeFolders.size} folders, ${imported.dockPackages.size} dock apps)",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        Toast.makeText(this, "Failed to parse Comet OS backup JSON", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this, "Copy a Comet OS backup JSON to clipboard first", Toast.LENGTH_SHORT).show()
+                }
+            }
+            addDivider(card)
+            addActionRow(card, "Apply Bundled Comet Preset", "Restore your Games, Music, Reading, Useful folders & dock") {
+                val preset = store.importBundledCometPreset()
+                if (preset != null) {
+                    settings = preset
+                    render()
+                    Toast.makeText(this, "Comet OS preset applied!", Toast.LENGTH_SHORT).show()
+                }
+            }
+            addDivider(card)
             addActionRow(
                 card,
                 "Hidden Apps",
@@ -480,6 +540,8 @@ class SettingsActivity : AppCompatActivity() {
         valueText: String,
         progress: Int,
         max: Int,
+        baseOffset: Int = 44,
+        unit: String = "dp",
         onFinished: (Int) -> Unit
     ) {
         val wrap = LinearLayout(this).apply {
@@ -516,7 +578,7 @@ class SettingsActivity : AppCompatActivity() {
             this.progress = progress.coerceIn(0, max)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    if (fromUser) valView.text = "${44 + p} dp"
+                    if (fromUser) valView.text = "${baseOffset + p} $unit"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) = Unit
                 override fun onStopTrackingTouch(sb: SeekBar?) {

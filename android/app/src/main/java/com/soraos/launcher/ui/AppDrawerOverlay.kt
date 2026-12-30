@@ -43,6 +43,7 @@ class AppDrawerOverlay(
     private val onLaunchApp: (AppItem) -> Unit,
     private val onLongPressApp: (AppItem, View) -> Unit,
     private val onOpenSettings: () -> Unit,
+    private val onVisibilityChanged: (Boolean) -> Unit,
     private val onClose: () -> Unit
 ) : FrameLayout(context) {
 
@@ -314,6 +315,7 @@ class AppDrawerOverlay(
     }
 
     fun openDrawer(focusSearch: Boolean) {
+        onVisibilityChanged(true)
         visibility = View.VISIBLE
         val dur = SoraTheme.effectiveAnimDuration(context, 220L, settings.animationScale)
         if (dur == 0L) {
@@ -321,7 +323,7 @@ class AppDrawerOverlay(
             translationY = 0f
         } else {
             alpha = 0f
-            translationY = SoraTheme.dpF(context, 60f)
+            translationY = SoraTheme.dpF(context, 48f)
             animate().alpha(1f).translationY(0f).setDuration(dur).start()
         }
         if (focusSearch) {
@@ -338,12 +340,13 @@ class AppDrawerOverlay(
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.hideSoftInputFromWindow(windowToken, 0)
         searchInput.clearFocus()
+        onVisibilityChanged(false)
         val dur = SoraTheme.effectiveAnimDuration(context, 160L, settings.animationScale)
         if (dur == 0L) {
             visibility = View.GONE
             onDone?.invoke()
         } else {
-            animate().alpha(0f).translationY(SoraTheme.dpF(context, 48f)).setDuration(dur)
+            animate().alpha(0f).translationY(SoraTheme.dpF(context, 40f)).setDuration(dur)
                 .withEndAction {
                     visibility = View.GONE
                     alpha = 1f
@@ -474,7 +477,7 @@ class AppDrawerOverlay(
 
             val iconPx = SoraTheme.dp(context, settings.iconSizeDp.coerceAtMost(58).toFloat())
             tile.iconView.tag = app.uniqueKey
-            tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape))
+            tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape, settings.iconCornerPct))
         }
 
         private inner class VH(val tile: SoraIconTile) : RecyclerView.ViewHolder(tile)

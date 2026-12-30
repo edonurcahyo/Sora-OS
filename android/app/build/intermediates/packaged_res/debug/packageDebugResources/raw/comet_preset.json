@@ -1,0 +1,24 @@
+{
+  "comet_backup": 1,
+  "prefs": {
+    "columns": { "t": "i", "v": 4 },
+    "home_rows": { "t": "i", "v": 6 },
+    "grid_rows_v5": { "t": "i", "v": 5 },
+    "icon_size_v5": { "t": "i", "v": 60 },
+    "dock_icon_size_v5": { "t": "i", "v": 60 },
+    "show_labels": { "t": "b", "v": false },
+    "v_spacing_v5": { "t": "i", "v": 18 },
+    "dock_packages": { "t": "s", "v": "com.whatsapp,com.instagram.android,com.twitter.android,com.zhiliaoapp.musically" },
+    "clock_size_v4": { "t": "i", "v": 68 },
+    "glass_opacity_v4": { "t": "f", "v": 0.14 },
+    "accent_color": { "t": "s", "v": "#0A84FF" },
+    "icon_shape": { "t": "s", "v": "r:26" },
+    "dock_style": { "t": "s", "v": "dark" },
+    "dock_corner_v41": { "t": "i", "v": 46 },
+    "search_bar": { "t": "s", "v": "hidden" },
+    "settings_dark": { "t": "b", "v": true },
+    "hidden_packages": { "t": "s", "v": "com.heytap.cloud,com.google.android.apps.googleassistant,com.nearme.gamecenter,com.appslab.live.wallpapers,com.heytap.market,com.downlood.sav.whmedia,com.anonlab.voidlauncher,com.example.jadwalmatkul" },
+    "home_folders": { "t": "s", "v": "folder_1=Games|com.supercell.clashofclans,com.playstack.balatro.android,com.block.juggle,com.kk.braincode,com.gamovation.chessclubpilot,math.puzzle.games.crossmath.number.puzzles.free,com.litegames.othello,com.fastemulator.gbafree,com.roblox.client;folder_2=Music|com.spotify.music,com.google.android.apps.youtube.music,com.metrolist.music,com.comet.music;folder_3=Reading|app.mihon,com.webtoon.mangazone,com.flyersoft.moonreader,com.flyersoft.moonreaderp,com.naver.linewebtoon,eu.kanade.tachiyomi;folder_4=Useful|com.github.android,com.duolingo,com.dencreak.esmemo,com.ayiip.cekresi,com.intsig.camscanner,com.dongxin.watch_app,com.openai.chatgpt,app.revanced.android.youtube,com.jobstreet.jobstreet,com.glints.candidate,cn.wps.moffice_eng,com.axis.net" },
+    "home_order": { "t": "s", "v": "com.android.settings,com.google.android.youtube,com.coloros.gallery3d,com.android.mgc,com.brave.browser,com.x01,com.shopee.id,com.android.chrome,com.coloros.alarmclock,com.coloros.filemanager,com.woertec.tozo,com.strava,com.discord,com.bitsmedia.android.muslimpro,com.drilens.wamr,com.google.android.gm,ru.zdevs.zarchiver,com.tokopedia.tkpd,com.android.vending,com.google.android.apps.docs,com.zhiliaoapp.musically.go,com.coloros.video,com.digibites.accubattery,com.bibit.bibitid,com.google.android.apps.classroom,com.itats.classroom_itats_mobile,com.kvassyu.coding2.cpp,com.coloros.compass2,com.google.android.apps.wellbeing,com.oplus.themestore,com.facebook.katana,com.supergiga.generasi,com.gojek.app,com.google.android.googlequicksearchbox,sinet.startup.inDriver,com.heytap.browser,com.google.android.apps.nbu.files,com.transsion.healthifit,com.oplus.camera,id.kubuku.kbk2289312,com.example.jadwalv2,com.ystudio.meowslim,com.jago.digitalBanking,com.dwidasa.bjtm.mb.android,com.google.android.keep,com.google.ar.lens,jp.naver.line.android,com.google.android.apps.maps,com.android.mms,app.revanced.android.gms,com.bookmark.money,com.heytap.music,jp.co.yamahamotor.myyamahamotor,com.redteamobile.roaming,bitpit.launcher,com.coloros.note,com.app.tokobagus.betterb,com.android.contacts,com.coloros.phonemanager,com.google.android.apps.photos,com.oplus.games,com.bca,com.example.quizapp,com.coloros.soundrecorder,com.coloros.calculator,com.google.android.calendar,app.source.getcontact,com.google.android.apps.docs.editors.sheets,com.shopeepay.id,id.tix.android,com.grabtaxi.passenger,jp.ne.ibis.ibispaintx.app,com.sidegigx.app,com.coloros.weather2,gov.dukcapil.mobile_id,com.bwcreation.phone_temperature_new,com.hinnka.mycamera,com.coloros.onekeylockscreen,jp.pxv.android,uhuy.dev.resepmasakan,app.revanced.manager.flutter,com.example.todolist,org.telegram.messenger,co.benx.weverse" }
+  }
+}

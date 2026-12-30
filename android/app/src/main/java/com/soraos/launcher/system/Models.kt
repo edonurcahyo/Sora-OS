@@ -56,6 +56,46 @@ data class AppItem(
     }
 }
 
+data class FolderDef(
+    val id: String,
+    val name: String,
+    val packages: List<String>
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("packages", JSONArray(packages))
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): FolderDef {
+            val arr = o.optJSONArray("packages") ?: JSONArray()
+            val pkgs = buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i).trim()
+                    if (v.isNotEmpty()) add(v)
+                }
+            }
+            return FolderDef(
+                id = o.optString("id", "folder"),
+                name = o.optString("name", "Folder"),
+                packages = pkgs
+            )
+        }
+    }
+}
+
+data class HomeFolderData(
+    val id: String,
+    val name: String,
+    val apps: List<AppItem>
+)
+
+sealed class HomeEntryData {
+    data class App(val app: AppItem) : HomeEntryData()
+    data class Folder(val folder: HomeFolderData) : HomeEntryData()
+}
+
 data class SearchHit(
     val packageName: String,
     val activityName: String,
@@ -99,27 +139,43 @@ data class SearchHit(
 data class SoraSettingsData(
     val themeMode: String = "dark",
     val iconShape: String = "squircle",
-    val iconSizeDp: Int = 56,
+    val iconCornerPct: Int = 26,
+    val iconSizeDp: Int = 60,
     val gridColumns: Int = 4,
     val gridRows: Int = 5,
+    val verticalSpacingDp: Int = 18,
     val dockSize: Int = 4,
-    val showLabels: Boolean = true,
+    val dockCornerDp: Int = 42,
+    val dockGlassOpacityPct: Int = 22,
+    val clockSizeSp: Int = 68,
+    val accentColor: String = "#0A84FF",
+    val showLabels: Boolean = false,
+    val showSearchPill: Boolean = false,
     val blurEnabled: Boolean = true,
     val animationScale: Float = 1.0f,
     val swipeDownAction: String = "search",
     val iconPackPackage: String = "",
     val dockPackages: List<String> = emptyList(),
     val favoritePackages: List<String> = emptyList(),
-    val hiddenPackages: List<String> = emptyList()
+    val hiddenPackages: List<String> = emptyList(),
+    val homeFolders: List<FolderDef> = emptyList(),
+    val homeOrder: List<String> = emptyList()
 ) {
     fun toJsonString(): String = JSONObject().apply {
         put("themeMode", themeMode)
         put("iconShape", iconShape)
+        put("iconCornerPct", iconCornerPct)
         put("iconSizeDp", iconSizeDp)
         put("gridColumns", gridColumns)
         put("gridRows", gridRows)
+        put("verticalSpacingDp", verticalSpacingDp)
         put("dockSize", dockSize)
+        put("dockCornerDp", dockCornerDp)
+        put("dockGlassOpacityPct", dockGlassOpacityPct)
+        put("clockSizeSp", clockSizeSp)
+        put("accentColor", accentColor)
         put("showLabels", showLabels)
+        put("showSearchPill", showSearchPill)
         put("blurEnabled", blurEnabled)
         put("animationScale", animationScale.toDouble())
         put("swipeDownAction", swipeDownAction)
@@ -127,6 +183,10 @@ data class SoraSettingsData(
         put("dockPackages", JSONArray(dockPackages))
         put("favoritePackages", JSONArray(favoritePackages))
         put("hiddenPackages", JSONArray(hiddenPackages))
+        val fArr = JSONArray()
+        homeFolders.forEach { fArr.put(it.toJson()) }
+        put("homeFolders", fArr)
+        put("homeOrder", JSONArray(homeOrder))
     }.toString()
 
     companion object {
@@ -140,23 +200,41 @@ data class SoraSettingsData(
             }
         }
 
+        private fun readFolders(obj: JSONObject): List<FolderDef> {
+            val arr = obj.optJSONArray("homeFolders") ?: return emptyList()
+            return buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    add(FolderDef.fromJson(arr.getJSONObject(i)))
+                }
+            }
+        }
+
         fun fromJsonString(raw: String): SoraSettingsData = runCatching {
             val o = JSONObject(raw)
             SoraSettingsData(
                 themeMode = o.optString("themeMode", "dark"),
                 iconShape = o.optString("iconShape", "squircle"),
-                iconSizeDp = o.optInt("iconSizeDp", 56).coerceIn(44, 68),
+                iconCornerPct = o.optInt("iconCornerPct", 26).coerceIn(16, 50),
+                iconSizeDp = o.optInt("iconSizeDp", 60).coerceIn(44, 68),
                 gridColumns = o.optInt("gridColumns", 4).coerceIn(3, 6),
                 gridRows = o.optInt("gridRows", 5).coerceIn(4, 6),
+                verticalSpacingDp = o.optInt("verticalSpacingDp", 18).coerceIn(6, 28),
                 dockSize = o.optInt("dockSize", 4).coerceIn(4, 5),
-                showLabels = o.optBoolean("showLabels", true),
+                dockCornerDp = o.optInt("dockCornerDp", 42).coerceIn(16, 46),
+                dockGlassOpacityPct = o.optInt("dockGlassOpacityPct", 22).coerceIn(10, 85),
+                clockSizeSp = o.optInt("clockSizeSp", 68).coerceIn(40, 84),
+                accentColor = o.optString("accentColor", "#0A84FF"),
+                showLabels = o.optBoolean("showLabels", false),
+                showSearchPill = o.optBoolean("showSearchPill", false),
                 blurEnabled = o.optBoolean("blurEnabled", true),
                 animationScale = o.optDouble("animationScale", 1.0).toFloat().coerceIn(0f, 2f),
                 swipeDownAction = o.optString("swipeDownAction", "search"),
                 iconPackPackage = o.optString("iconPackPackage", ""),
                 dockPackages = readStringList(o, "dockPackages"),
                 favoritePackages = readStringList(o, "favoritePackages"),
-                hiddenPackages = readStringList(o, "hiddenPackages")
+                hiddenPackages = readStringList(o, "hiddenPackages"),
+                homeFolders = readFolders(o),
+                homeOrder = readStringList(o, "homeOrder")
             )
         }.getOrDefault(SoraSettingsData())
     }
@@ -164,7 +242,7 @@ data class SoraSettingsData(
 
 data class HomeLayoutData(
     val dock: List<AppItem>,
-    val pages: List<List<AppItem>>
+    val pages: List<List<HomeEntryData>>
 ) {
     companion object {
         fun fromJsonString(raw: String): HomeLayoutData? = runCatching {
@@ -179,7 +257,33 @@ data class HomeLayoutData(
                 for (p in 0 until pagesArr.length()) {
                     val pArr = pagesArr.getJSONArray(p)
                     add(buildList(pArr.length()) {
-                        for (i in 0 until pArr.length()) add(AppItem.fromJson(pArr.getJSONObject(i)))
+                        for (i in 0 until pArr.length()) {
+                            val itemObj = pArr.getJSONObject(i)
+                            when (itemObj.optString("kind")) {
+                                "folder" -> {
+                                    val fo = itemObj.getJSONObject("folder")
+                                    val appsArr = fo.optJSONArray("apps") ?: JSONArray()
+                                    val fApps = buildList(appsArr.length()) {
+                                        for (a in 0 until appsArr.length()) {
+                                            add(AppItem.fromJson(appsArr.getJSONObject(a)))
+                                        }
+                                    }
+                                    add(
+                                        HomeEntryData.Folder(
+                                            HomeFolderData(
+                                                id = fo.optString("id"),
+                                                name = fo.optString("name"),
+                                                apps = fApps
+                                            )
+                                        )
+                                    )
+                                }
+                                else -> {
+                                    val ao = itemObj.optJSONObject("app") ?: itemObj
+                                    add(HomeEntryData.App(AppItem.fromJson(ao)))
+                                }
+                            }
+                        }
                     })
                 }
             }

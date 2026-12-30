@@ -48,13 +48,10 @@ class AppRepository(private val context: Context) {
         val rawList = resolveInfos.mapNotNull { ri ->
             val ai = ri.activityInfo ?: return@mapNotNull null
             if (ai.packageName == myPkg) return@mapNotNull null
-            val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty()
+            val label = ri.loadLabel(pm).toString().trim()
             if (label.isEmpty()) return@mapNotNull null
             val appInfo = ai.applicationInfo
             val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            val installTime = runCatching {
-                pm.getPackageInfo(ai.packageName, 0).firstInstallTime
-            }.getOrDefault(0L)
 
             AppItem(
                 packageName = ai.packageName,
@@ -64,9 +61,9 @@ class AppRepository(private val context: Context) {
                 isSystem = isSystem,
                 isFavorite = favSet.contains(ai.packageName),
                 isHidden = hiddenSet.contains(ai.packageName),
-                installTimeMs = installTime
+                installTimeMs = 0L
             )
-        }
+        }.distinctBy { "${it.packageName}/${it.label.lowercase()}" }
 
         if (SoraBridge.isLoaded) {
             val jsonOut = runCatching {
@@ -108,7 +105,11 @@ class AppRepository(private val context: Context) {
         val dock = visible.take(settings.dockSize)
         val rest = visible.drop(settings.dockSize)
         val cap = (settings.gridColumns * settings.gridRows).coerceAtLeast(8)
-        val pages = if (rest.isEmpty()) listOf(emptyList()) else rest.chunked(cap)
+        val pages = if (rest.isEmpty()) {
+            listOf(emptyList())
+        } else {
+            rest.chunked(cap).map { chunk -> chunk.map { HomeEntryData.App(it) } }
+        }
         return HomeLayoutData(dock, pages)
     }
 
@@ -160,8 +161,8 @@ class AppRepository(private val context: Context) {
                 pm.queryIntentActivities(Intent(act), 0)
             }.getOrDefault(emptyList())
             list.forEach { ri ->
-                val pkg = ri.activityInfo?.packageName ?: return@forEach
-                if (!seen.containsKey(pkg)) {
+                val pkg = ri.activityInfo?.packageName
+                if (pkg != null && !seen.containsKey(pkg)) {
                     seen[pkg] = IconPackInfo(pkg, ri.loadLabel(pm).toString())
                 }
             }
@@ -192,8 +193,8 @@ class AppRepository(private val context: Context) {
         map
     }.getOrDefault(emptyMap())
 
-    fun loadIcon(app: AppItem, sizePx: Int, shape: String): Bitmap? {
-        val key = "${app.uniqueKey}@${sizePx}_${shape}_$activeIconPack"
+    fun loadIcon(app: AppItem, sizePx: Int, shape: String, cornerPct: Int = 26): Bitmap? {
+        val key = "${app.uniqueKey}@${sizePx}_${shape}_${cornerPct}_$activeIconPack"
         iconCache.get(key)?.let { return it }
 
         val drawable = runCatching {
@@ -210,7 +211,7 @@ class AppRepository(private val context: Context) {
             runCatching { pm.getApplicationIcon(app.packageName) }.getOrNull()
         } ?: return null
 
-        val bmp = SoraTheme.renderMaskedIcon(drawable, sizePx, shape)
+        val bmp = SoraTheme.renderMaskedIcon(drawable, sizePx, shape, cornerPct)
         iconCache.put(key, bmp)
         return bmp
     }

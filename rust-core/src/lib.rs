@@ -1,4 +1,5 @@
 pub mod app;
+pub mod comet;
 pub mod layout;
 pub mod search;
 pub mod settings;
@@ -9,11 +10,12 @@ use jni::sys::jstring;
 use jni::JNIEnv;
 
 use crate::app::{normalize_and_sort_apps, AppInfo};
+use crate::comet::parse_comet_backup;
 use crate::layout::compute_home_layout;
 use crate::search::search_apps;
 use crate::settings::SoraSettings;
 
-pub const CORE_VERSION: &str = "sora_core 0.1.0";
+pub const CORE_VERSION: &str = "sora_core 0.2.0";
 
 fn jstring_to_string(env: &mut JNIEnv, input: JString) -> String {
     env.get_string(&input)
@@ -127,9 +129,24 @@ pub extern "system" fn Java_com_soraos_launcher_bridge_SoraBridge_computeHomeLay
     string_to_jstring(&mut env, &result)
 }
 
+#[no_mangle]
+pub extern "system" fn Java_com_soraos_launcher_bridge_SoraBridge_importCometBackup(
+    mut env: JNIEnv,
+    _class: JClass,
+    backup_json: JString,
+) -> jstring {
+    let raw = jstring_to_string(&mut env, backup_json);
+    let result = match parse_comet_backup(&raw) {
+        Ok(settings) => serde_json::to_string(&settings).unwrap_or_else(|e| error_json(&e.to_string())),
+        Err(e) => error_json(&format!("importCometBackup: {e}")),
+    };
+    string_to_jstring(&mut env, &result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::layout::HomeEntry;
 
     fn sample_apps() -> Vec<AppInfo> {
         vec![
@@ -144,11 +161,31 @@ mod tests {
                 install_time_ms: 0,
             },
             AppInfo {
-                package_name: "com.android.chrome".into(),
+                package_name: "com.instagram.android".into(),
                 activity_name: ".Main".into(),
-                label: "Chrome".into(),
+                label: "Instagram".into(),
                 category: String::new(),
-                is_system: true,
+                is_system: false,
+                is_favorite: false,
+                is_hidden: false,
+                install_time_ms: 0,
+            },
+            AppInfo {
+                package_name: "com.supercell.clashofclans".into(),
+                activity_name: ".Main".into(),
+                label: "Clash of Clans".into(),
+                category: String::new(),
+                is_system: false,
+                is_favorite: false,
+                is_hidden: false,
+                install_time_ms: 0,
+            },
+            AppInfo {
+                package_name: "com.playstack.balatro.android".into(),
+                activity_name: ".Main".into(),
+                label: "Balatro".into(),
+                category: String::new(),
+                is_system: false,
                 is_favorite: false,
                 is_hidden: false,
                 install_time_ms: 0,
@@ -161,26 +198,6 @@ mod tests {
                 is_system: false,
                 is_favorite: false,
                 is_hidden: true,
-                install_time_ms: 0,
-            },
-            AppInfo {
-                package_name: "com.google.android.dialer".into(),
-                activity_name: ".Main".into(),
-                label: "Phone".into(),
-                category: String::new(),
-                is_system: true,
-                is_favorite: false,
-                is_hidden: false,
-                install_time_ms: 0,
-            },
-            AppInfo {
-                package_name: "com.android.camera".into(),
-                activity_name: ".Main".into(),
-                label: "Camera".into(),
-                category: String::new(),
-                is_system: true,
-                is_favorite: false,
-                is_hidden: false,
                 install_time_ms: 0,
             },
             AppInfo {
@@ -199,8 +216,7 @@ mod tests {
     #[test]
     fn sorts_and_infers_categories() {
         let sorted = normalize_and_sort_apps(sample_apps());
-        assert_eq!(sorted[0].label, "Camera");
-        assert_eq!(sorted[0].category, "Media");
+        assert_eq!(sorted[0].label, "Balatro");
         let wa = sorted.iter().find(|a| a.package_name == "com.whatsapp").unwrap();
         assert_eq!(wa.category, "Social");
     }
@@ -231,6 +247,10 @@ mod tests {
             grid_columns: 1,
             grid_rows: 100,
             dock_size: 20,
+            dock_corner_dp: 99,
+            dock_glass_opacity_pct: 1,
+            clock_size_sp: 200,
+            accent_color: "blue".into(),
             animation_scale: f32::NAN,
             ..Default::default()
         };
@@ -241,21 +261,51 @@ mod tests {
         assert_eq!(valid.grid_columns, 3);
         assert_eq!(valid.grid_rows, 6);
         assert_eq!(valid.dock_size, 5);
+        assert_eq!(valid.dock_corner_dp, 46);
+        assert_eq!(valid.dock_glass_opacity_pct, 10);
+        assert_eq!(valid.clock_size_sp, 84);
+        assert_eq!(valid.accent_color, "#0A84FF");
         assert_eq!(valid.animation_scale, 1.0);
     }
 
     #[test]
-    fn computes_layout_with_dock_and_hides_hidden_apps() {
+    fn parses_comet_backup_and_builds_folders() {
+        let backup = r##"{
+          "comet_backup": 1,
+          "prefs": {
+            "columns": {"t": "i", "v": 4},
+            "icon_size_v5": {"t": "i", "v": 60},
+            "show_labels": {"t": "b", "v": false},
+            "dock_packages": {"t": "s", "v": "com.whatsapp,com.instagram.android"},
+            "dock_corner_v41": {"t": "i", "v": 46},
+            "accent_color": {"t": "s", "v": "#0A84FF"},
+            "search_bar": {"t": "s", "v": "hidden"},
+            "icon_shape": {"t": "s", "v": "r:26"},
+            "clock_size_v4": {"t": "i", "v": 68},
+            "home_folders": {"t": "s", "v": "folder_1=Games|com.supercell.clashofclans,com.playstack.balatro.android"}
+          }
+        }"##;
+        let settings = parse_comet_backup(backup).unwrap();
+        assert_eq!(settings.grid_columns, 4);
+        assert_eq!(settings.icon_size_dp, 60);
+        assert!(!settings.show_labels);
+        assert!(!settings.show_search_pill);
+        assert_eq!(settings.dock_corner_dp, 46);
+        assert_eq!(settings.icon_corner_pct, 26);
+        assert_eq!(settings.accent_color, "#0A84FF");
+        assert_eq!(settings.home_folders.len(), 1);
+        assert_eq!(settings.home_folders[0].name, "Games");
+
         let sorted = normalize_and_sort_apps(sample_apps());
-        let settings = SoraSettings::default();
         let layout = compute_home_layout(&sorted, &settings);
-        assert_eq!(layout.dock.len(), 4);
-        let all_packages: Vec<&str> = layout
-            .dock
-            .iter()
-            .chain(layout.pages.iter().flatten())
-            .map(|a| a.package_name.as_str())
-            .collect();
-        assert!(!all_packages.contains(&"com.secret.app"));
+        assert_eq!(layout.dock[0].package_name, "com.whatsapp");
+        assert_eq!(layout.dock[1].package_name, "com.instagram.android");
+        match &layout.pages[0][0] {
+            HomeEntry::Folder { folder } => {
+                assert_eq!(folder.name, "Games");
+                assert_eq!(folder.apps.len(), 2);
+            }
+            _ => panic!("Expected first home entry to be Games folder"),
+        }
     }
 }

@@ -48,9 +48,9 @@ object SoraTheme {
         accent = Color.parseColor("#7C3AED"),
         bgSurface = Color.parseColor("#0F172A"),
         bgCard = Color.parseColor("#192134"),
-        glassDock = Color.parseColor("#8C0F172A"),
-        glassBorder = Color.parseColor("#2EFFFFFF"),
-        scrimDrawer = Color.parseColor("#C4020617"),
+        glassDock = Color.parseColor("#960F172A"),
+        glassBorder = Color.parseColor("#30FFFFFF"),
+        scrimDrawer = Color.parseColor("#EA0B1220"),
         divider = Color.parseColor("#22FFFFFF"),
         textPrimary = Color.parseColor("#F8FAFC"),
         textSecondary = Color.parseColor("#CBD5E1"),
@@ -64,9 +64,9 @@ object SoraTheme {
     private val OLED = DARK.copy(
         bgSurface = Color.parseColor("#000000"),
         bgCard = Color.parseColor("#121212"),
-        glassDock = Color.parseColor("#99000000"),
-        glassBorder = Color.parseColor("#26FFFFFF"),
-        scrimDrawer = Color.parseColor("#E0000000"),
+        glassDock = Color.parseColor("#A6000000"),
+        glassBorder = Color.parseColor("#2AFFFFFF"),
+        scrimDrawer = Color.parseColor("#F2000000"),
         primary = Color.parseColor("#818CF8"),
         onPrimary = Color.parseColor("#0F172A")
     )
@@ -78,9 +78,9 @@ object SoraTheme {
         accent = Color.parseColor("#4338CA"),
         bgSurface = Color.parseColor("#F0F9FF"),
         bgCard = Color.WHITE,
-        glassDock = Color.parseColor("#B5FFFFFF"),
-        glassBorder = Color.parseColor("#1E0F172A"),
-        scrimDrawer = Color.parseColor("#E0F0F9FF"),
+        glassDock = Color.parseColor("#B8FFFFFF"),
+        glassBorder = Color.parseColor("#200F172A"),
+        scrimDrawer = Color.parseColor("#F0F0F9FF"),
         divider = Color.parseColor("#1A0F172A"),
         textPrimary = Color.parseColor("#0F172A"),
         textSecondary = Color.parseColor("#475569"),
@@ -91,15 +91,24 @@ object SoraTheme {
         homeShadow = Color.parseColor("#B3000000")
     )
 
-    fun resolve(context: Context, mode: String): SoraPalette = when (mode.lowercase()) {
-        "light" -> LIGHT
-        "oled" -> OLED
-        "system" -> {
-            val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-            if (night) DARK else LIGHT
+    fun resolve(context: Context, mode: String, accentHex: String = "#0A84FF"): SoraPalette {
+        val base = when (mode.lowercase()) {
+            "light" -> LIGHT
+            "oled" -> OLED
+            "system" -> {
+                val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
+                if (night) DARK else LIGHT
+            }
+            else -> DARK
         }
-        else -> DARK
+        val parsedAccent = runCatching { Color.parseColor(accentHex) }.getOrNull()
+        return if (parsedAccent != null) base.copy(primary = parsedAccent) else base
+    }
+
+    fun applyAlpha(color: Int, opacityPct: Int): Int {
+        val alpha = ((opacityPct.coerceIn(0, 100) / 100f) * 255f).toInt().coerceIn(0, 255)
+        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
     }
 
     fun dp(context: Context, value: Float): Int =
@@ -167,7 +176,7 @@ object SoraTheme {
     }.getOrDefault(false)
 
     /** Renders a Drawable into a masked crisp squircle or circular Bitmap. */
-    fun renderMaskedIcon(drawable: Drawable, sizePx: Int, shape: String): Bitmap {
+    fun renderMaskedIcon(drawable: Drawable, sizePx: Int, shape: String, cornerPct: Int = 26): Bitmap {
         val safeSize = sizePx.coerceAtLeast(48)
         val raw = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)
         val rawCanvas = Canvas(raw)
@@ -179,10 +188,10 @@ object SoraTheme {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val rect = RectF(0f, 0f, safeSize.toFloat(), safeSize.toFloat())
         val path = Path()
-        val radius = if (shape == "circle") {
+        val radius = if (shape == "circle" || cornerPct >= 50) {
             min(rect.width(), rect.height()) / 2f
         } else {
-            min(rect.width(), rect.height()) * 0.24f
+            min(rect.width(), rect.height()) * (cornerPct.coerceIn(16, 50) / 100f)
         }
         path.addRoundRect(rect, radius, radius, Path.Direction.CW)
         canvas.drawPath(path, paint)

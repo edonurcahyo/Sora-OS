@@ -16,8 +16,123 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.soraos.launcher.system.AppItem
+import com.soraos.launcher.system.HomeFolderData
 import com.soraos.launcher.theme.SoraPalette
 import com.soraos.launcher.theme.SoraTheme
+
+/**
+ * Frosted glass 2x2 Home Screen Folder tile matching the Comet OS / iOS aesthetic.
+ */
+class SoraFolderTile(context: Context) : LinearLayout(context) {
+    private val box: LinearLayout
+    private val labelView: TextView
+
+    init {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        isClickable = true
+        isFocusable = true
+        val padH = SoraTheme.dp(context, 4f)
+        val padV = SoraTheme.dp(context, 6f)
+        setPadding(padH, padV, padH, padV)
+        minimumWidth = SoraTheme.dp(context, 48f)
+        minimumHeight = SoraTheme.dp(context, 48f)
+
+        box = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
+            val p = SoraTheme.dp(context, 6f)
+            setPadding(p, p, p, p)
+        }
+        labelView = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            gravity = Gravity.CENTER_HORIZONTAL
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            includeFontPadding = false
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = SoraTheme.dp(context, 5f)
+            }
+        }
+        addView(box)
+        addView(labelView)
+    }
+
+    fun bind(
+        folder: HomeFolderData,
+        iconSizeDp: Int,
+        iconCornerPct: Int,
+        glassOpacityPct: Int,
+        showLabel: Boolean,
+        palette: SoraPalette,
+        animScale: Float,
+        loadIcon: (AppItem, Int) -> android.graphics.Bitmap?,
+        onOpenFolder: (HomeFolderData) -> Unit
+    ) {
+        val boxPx = SoraTheme.dp(context, iconSizeDp.toFloat())
+        box.layoutParams = LayoutParams(boxPx, boxPx)
+        val glassFill = SoraTheme.applyAlpha(
+            if (palette.isDark) Color.parseColor("#CBD5E1") else Color.WHITE,
+            (glassOpacityPct + 12).coerceIn(18, 48)
+        )
+        box.background = SoraTheme.glassBackground(
+            context,
+            glassFill,
+            palette.glassBorder,
+            (iconSizeDp * (iconCornerPct / 100f)).coerceIn(12f, 28f),
+            1f
+        )
+        box.removeAllViews()
+
+        val preview = folder.apps.take(4)
+        val miniSizePx = ((boxPx - SoraTheme.dp(context, 16f)) / 2).coerceAtLeast(18)
+        val gap = SoraTheme.dp(context, 2f)
+
+        for (r in 0..1) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            for (c in 0..1) {
+                val idx = r * 2 + c
+                val iv = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    layoutParams = LayoutParams(miniSizePx, miniSizePx).apply {
+                        setMargins(gap, gap, gap, gap)
+                    }
+                }
+                if (idx < preview.size) {
+                    iv.setImageBitmap(loadIcon(preview[idx], miniSizePx))
+                }
+                row.addView(iv)
+            }
+            box.addView(row)
+        }
+
+        contentDescription = "${folder.name} folder"
+        labelView.text = folder.name
+        labelView.visibility = if (showLabel) View.VISIBLE else View.GONE
+        labelView.setTextColor(Color.WHITE)
+        labelView.setShadowLayer(6f, 0f, 1.5f, Color.parseColor("#B8000000"))
+
+        setOnClickListener { onOpenFolder(folder) }
+        setOnTouchListener { v, event ->
+            val durDown = SoraTheme.effectiveAnimDuration(context, 90L, animScale)
+            val durUp = SoraTheme.effectiveAnimDuration(context, 140L, animScale)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    if (durDown == 0L) { v.scaleX = 0.94f; v.scaleY = 0.94f }
+                    else v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(durDown).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (durUp == 0L) { v.scaleX = 1f; v.scaleY = 1f }
+                    else v.animate().scaleX(1f).scaleY(1f).setDuration(durUp).start()
+                }
+            }
+            false
+        }
+    }
+}
 
 /**
  * Reusable app icon tile with subtle 90ms tactile press feedback (no layout shift),
@@ -131,7 +246,7 @@ class PageIndicatorView(context: Context) : View(context) {
         contentDescription = "Home screen pages"
     }
 
-    fun configure(count: Int, index: Int, palette: SoraPalette) {
+    fun configure(count: Int, index: Int) {
         pageCount = count.coerceAtLeast(1)
         currentIndex = index.coerceIn(0, pageCount - 1)
         activeColor = Color.WHITE

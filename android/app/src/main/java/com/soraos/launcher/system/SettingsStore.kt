@@ -1,16 +1,40 @@
 package com.soraos.launcher.system
 
 import android.content.Context
+import com.soraos.launcher.R
 import com.soraos.launcher.bridge.SoraBridge
 import org.json.JSONArray
 import org.json.JSONObject
 
-class SettingsStore(context: Context) {
+class SettingsStore(private val context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun load(): SoraSettingsData {
+        // Apply the bundled Comet OS preset once (schema v2) via Rust Core importer!
+        if (!prefs.getBoolean(KEY_COMET_SEEDED, false)) {
+            val seeded = importBundledCometPreset()
+            if (seeded != null) {
+                prefs.edit().putBoolean(KEY_COMET_SEEDED, true).apply()
+                return seeded
+            }
+        }
         val raw = prefs.getString(KEY_SETTINGS, null) ?: return SoraSettingsData()
         return SoraSettingsData.fromJsonString(raw)
+    }
+
+    fun importBundledCometPreset(): SoraSettingsData? = runCatching {
+        val rawComet = context.resources.openRawResource(R.raw.comet_preset)
+            .bufferedReader().use { it.readText() }
+        importCometBackupJson(rawComet)
+    }.getOrNull()
+
+    fun importCometBackupJson(cometJson: String): SoraSettingsData? {
+        if (!SoraBridge.isLoaded) return null
+        val parsedJson = runCatching { SoraBridge.importCometBackup(cometJson) }.getOrNull() ?: return null
+        if (parsedJson.isBlank() || parsedJson.contains("\"error\"")) return null
+        val imported = SoraSettingsData.fromJsonString(parsedJson)
+        prefs.edit().putString(KEY_SETTINGS, imported.toJsonString()).apply()
+        return imported
     }
 
     fun save(settings: SoraSettingsData): SoraSettingsData {
@@ -60,5 +84,6 @@ class SettingsStore(context: Context) {
         private const val PREFS_NAME = "sora_os_prefs"
         private const val KEY_SETTINGS = "settings_json"
         private const val KEY_WIDGETS = "widgets_json"
+        private const val KEY_COMET_SEEDED = "comet_preset_v2_seeded"
     }
 }

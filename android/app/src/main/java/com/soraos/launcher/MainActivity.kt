@@ -35,6 +35,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.soraos.launcher.system.AppItem
 import com.soraos.launcher.system.AppRepository
+import com.soraos.launcher.system.HomeEntryData
+import com.soraos.launcher.system.HomeFolderData
 import com.soraos.launcher.system.HomeLayoutData
 import com.soraos.launcher.system.SettingsStore
 import com.soraos.launcher.system.SoraSettingsData
@@ -44,6 +46,7 @@ import com.soraos.launcher.theme.SoraTheme
 import com.soraos.launcher.ui.AppDrawerOverlay
 import com.soraos.launcher.ui.PageIndicatorView
 import com.soraos.launcher.ui.SettingsActivity
+import com.soraos.launcher.ui.SoraFolderTile
 import com.soraos.launcher.ui.SoraIconTile
 import com.soraos.launcher.ui.WidgetsPageView
 import java.text.SimpleDateFormat
@@ -70,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pageIndicator: PageIndicatorView
     private lateinit var searchPill: LinearLayout
     private lateinit var dockContainer: LinearLayout
+    private lateinit var folderOverlay: FrameLayout
     private lateinit var drawerOverlay: AppDrawerOverlay
     private lateinit var gestureDetector: GestureDetector
 
@@ -96,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         store = SettingsStore(this)
         repository = AppRepository(this)
         settings = store.load()
-        palette = SoraTheme.resolve(this, settings.themeMode)
+        palette = SoraTheme.resolve(this, settings.themeMode, settings.accentColor)
         widgets = store.loadWidgets().toMutableList()
 
         appWidgetManager = AppWidgetManager.getInstance(this)
@@ -245,8 +249,39 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, SettingsActivity::class.java))
                 }
             },
+            onVisibilityChanged = { isOpen ->
+                val dur = SoraTheme.effectiveAnimDuration(this, if (isOpen) 180L else 160L, settings.animationScale)
+                val targetAlpha = if (isOpen) 0f else 1f
+                if (dur == 0L) {
+                    pager.alpha = targetAlpha
+                    bottomArea.alpha = targetAlpha
+                    pager.visibility = if (isOpen) View.INVISIBLE else View.VISIBLE
+                    bottomArea.visibility = if (isOpen) View.INVISIBLE else View.VISIBLE
+                } else {
+                    if (!isOpen) {
+                        pager.visibility = View.VISIBLE
+                        bottomArea.visibility = View.VISIBLE
+                    }
+                    pager.animate().alpha(targetAlpha).setDuration(dur)
+                        .withEndAction { if (isOpen) pager.visibility = View.INVISIBLE }.start()
+                    bottomArea.animate().alpha(targetAlpha).setDuration(dur)
+                        .withEndAction { if (isOpen) bottomArea.visibility = View.INVISIBLE }.start()
+                }
+            },
             onClose = { drawerOverlay.closeDrawer() }
         ).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        folderOverlay = FrameLayout(this).apply {
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+            setBackgroundColor(Color.parseColor("#88020617"))
+            setOnClickListener { closeFolderOverlay() }
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -256,6 +291,7 @@ class MainActivity : AppCompatActivity() {
         rootFrame.addView(homeScrim)
         rootFrame.addView(pager)
         rootFrame.addView(bottomArea)
+        rootFrame.addView(folderOverlay)
         rootFrame.addView(drawerOverlay)
         setContentView(rootFrame)
 
@@ -282,6 +318,7 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 when {
                     drawerOverlay.visibility == View.VISIBLE -> drawerOverlay.closeDrawer()
+                    folderOverlay.visibility == View.VISIBLE -> closeFolderOverlay()
                     pager.currentItem != 0 -> pager.setCurrentItem(0, true)
                     // Home launchers do not exit on back press.
                 }
@@ -290,10 +327,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    private var isPagerDragging = false
+
     private fun setupGestures() {
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrollStateChanged(state: Int) {
+                isPagerDragging = state != ViewPager2.SCROLL_STATE_IDLE
+            }
+        })
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onLongPress(e: MotionEvent) {
-                if (drawerOverlay.visibility != View.VISIBLE) {
+                if (!isPagerDragging && drawerOverlay.visibility != View.VISIBLE && e.y > topInsetPx + SoraTheme.dpF(this@MainActivity, 40f)) {
                     showHomeMenuDialog()
                 }
             }
@@ -330,7 +374,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (drawerOverlay.visibility != View.VISIBLE) {
+        if (drawerOverlay.visibility != View.VISIBLE && folderOverlay.visibility != View.VISIBLE) {
             gestureDetector.onTouchEvent(ev)
         }
         return super.dispatchTouchEvent(ev)
@@ -366,7 +410,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyThemeStyles() {
-        palette = SoraTheme.resolve(this, settings.themeMode)
+        palette = SoraTheme.resolve(this, settings.themeMode, settings.accentColor)
         repository.prepareIconPack(settings.iconPackPackage)
 
         WindowCompat.getInsetsController(window, rootFrame).apply {
@@ -374,16 +418,25 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = false
         }
 
+        val dockFill = SoraTheme.applyAlpha(
+            if (palette.isDark) Color.parseColor("#0F172A") else Color.WHITE,
+            settings.dockGlassOpacityPct
+        )
+        val dockBorder = SoraTheme.applyAlpha(
+            if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"),
+            if (palette.isDark) 24 else 16
+        )
         dockContainer.background = SoraTheme.glassBackground(
             this,
-            palette.glassDock,
-            palette.glassBorder,
-            28f
+            dockFill,
+            dockBorder,
+            settings.dockCornerDp.toFloat()
         )
+        searchPill.visibility = if (settings.showSearchPill) View.VISIBLE else View.GONE
         searchPill.background = SoraTheme.glassBackground(
             this,
-            palette.glassDock,
-            palette.glassBorder,
+            dockFill,
+            dockBorder,
             999f
         )
         // Bounded blur on the scrim when drawer/dock renders; safe on Realme C25s
@@ -403,7 +456,7 @@ class MainActivity : AppCompatActivity() {
                 homeLayout = layout
                 renderDock()
                 val totalPages = layout.pages.size + 1 // +1 for native Widgets page
-                pageIndicator.configure(totalPages, pager.currentItem, palette)
+                pageIndicator.configure(totalPages, pager.currentItem)
                 pagerAdapter.notifyDataSetChanged()
                 drawerOverlay.applyData(allApps, settings, palette)
             }
@@ -430,8 +483,108 @@ class MainActivity : AppCompatActivity() {
                 onClick = { launchAndFeedback(it) },
                 onLongClick = { a, _ -> showAppActionDialog(a) }
             )
-            tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape))
+            tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape, settings.iconCornerPct))
             dockContainer.addView(tile)
+        }
+    }
+
+    private fun openFolderOverlay(folder: HomeFolderData) {
+        folderOverlay.removeAllViews()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            setPadding(
+                SoraTheme.dp(this@MainActivity, 18f),
+                SoraTheme.dp(this@MainActivity, 20f),
+                SoraTheme.dp(this@MainActivity, 18f),
+                SoraTheme.dp(this@MainActivity, 20f)
+            )
+            background = SoraTheme.glassBackground(
+                this@MainActivity,
+                SoraTheme.applyAlpha(if (palette.isDark) Color.parseColor("#111827") else Color.WHITE, 90),
+                palette.glassBorder,
+                28f
+            )
+            layoutParams = FrameLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels - SoraTheme.dp(this@MainActivity, 44f)),
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+        val title = TextView(this).apply {
+            text = folder.name
+            setTextColor(palette.textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = SoraTheme.dp(this@MainActivity, 16f)
+            }
+        }
+        val cols = if (folder.apps.size <= 4) 2 else 3
+        val grid = GridLayout(this).apply {
+            columnCount = cols
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val iconPx = SoraTheme.dp(this, 56f)
+        folder.apps.forEachIndexed { idx, app ->
+            val tile = SoraIconTile(this)
+            tile.layoutParams = GridLayout.LayoutParams().apply {
+                width = 0
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                columnSpec = GridLayout.spec(idx % cols, 1f)
+                rowSpec = GridLayout.spec(idx / cols)
+                bottomMargin = SoraTheme.dp(this@MainActivity, 12f)
+            }
+            tile.bind(
+                app = app,
+                iconSizeDp = 56,
+                showLabel = true,
+                textColor = palette.textPrimary,
+                overWallpaper = false,
+                animScale = settings.animationScale,
+                onClick = {
+                    closeFolderOverlay()
+                    launchAndFeedback(it)
+                },
+                onLongClick = { a, _ -> showAppActionDialog(a) }
+            )
+            tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape, settings.iconCornerPct))
+            grid.addView(tile)
+        }
+        card.addView(title)
+        card.addView(grid)
+        folderOverlay.addView(card)
+
+        folderOverlay.visibility = View.VISIBLE
+        val dur = SoraTheme.effectiveAnimDuration(this, 200L, settings.animationScale)
+        if (dur == 0L) {
+            folderOverlay.alpha = 1f
+            card.scaleX = 1f; card.scaleY = 1f
+        } else {
+            folderOverlay.alpha = 0f
+            card.scaleX = 0.88f; card.scaleY = 0.88f
+            folderOverlay.animate().alpha(1f).setDuration(dur).start()
+            card.animate().scaleX(1f).scaleY(1f).setDuration(dur).start()
+        }
+    }
+
+    private fun closeFolderOverlay() {
+        val dur = SoraTheme.effectiveAnimDuration(this, 140L, settings.animationScale)
+        if (dur == 0L) {
+            folderOverlay.visibility = View.GONE
+        } else {
+            folderOverlay.animate().alpha(0f).setDuration(dur)
+                .withEndAction {
+                    folderOverlay.visibility = View.GONE
+                    folderOverlay.alpha = 1f
+                }.start()
         }
     }
 
@@ -651,17 +804,18 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val pageApps = homeLayout.pages.getOrElse(position) { emptyList() }
+            val pageEntries = homeLayout.pages.getOrElse(position) { emptyList() }
             val cols = settings.gridColumns.coerceIn(3, 6)
             val iconPx = SoraTheme.dp(root.context, settings.iconSizeDp.toFloat())
+            val dockOffsetDp = if (settings.showSearchPill) 152f else 120f
 
             val wrapper = LinearLayout(root.context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(
                     SoraTheme.dp(root.context, 12f),
-                    topInsetPx + SoraTheme.dp(root.context, 18f),
+                    topInsetPx + SoraTheme.dp(root.context, 14f),
                     SoraTheme.dp(root.context, 12f),
-                    bottomInsetPx + SoraTheme.dp(root.context, 152f)
+                    bottomInsetPx + SoraTheme.dp(root.context, dockOffsetDp)
                 )
             }
 
@@ -670,7 +824,7 @@ class MainActivity : AppCompatActivity() {
                 val clockWrap = LinearLayout(root.context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
-                    setPadding(0, SoraTheme.dp(root.context, 12f), 0, SoraTheme.dp(root.context, 22f))
+                    setPadding(0, SoraTheme.dp(root.context, 8f), 0, SoraTheme.dp(root.context, 20f))
                     setOnClickListener {
                         runCatching {
                             startActivity(Intent("android.intent.action.SHOW_ALARMS"))
@@ -679,12 +833,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 val clock = TextView(root.context).apply {
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 58f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, settings.clockSizeSp.toFloat())
                     typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                     fontFeatureSettings = "tnum"
                     letterSpacing = -0.03f
                     includeFontPadding = false
-                    setShadowLayer(10f, 0f, 2f, Color.parseColor("#8C000000"))
+                    setShadowLayer(12f, 0f, 2f, Color.parseColor("#8C000000"))
                     gravity = Gravity.CENTER
                 }
                 val date = TextView(root.context).apply {
@@ -717,28 +871,50 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            pageApps.forEachIndexed { idx, app ->
-                val tile = SoraIconTile(root.context)
+            pageEntries.forEachIndexed { idx, entry ->
                 val lp = GridLayout.LayoutParams().apply {
                     width = 0
                     height = ViewGroup.LayoutParams.WRAP_CONTENT
                     columnSpec = GridLayout.spec(idx % cols, 1f)
                     rowSpec = GridLayout.spec(idx / cols)
-                    bottomMargin = SoraTheme.dp(root.context, 12f)
+                    bottomMargin = SoraTheme.dp(root.context, settings.verticalSpacingDp.toFloat())
                 }
-                tile.layoutParams = lp
-                tile.bind(
-                    app = app,
-                    iconSizeDp = settings.iconSizeDp,
-                    showLabel = settings.showLabels,
-                    textColor = Color.WHITE,
-                    overWallpaper = true,
-                    animScale = settings.animationScale,
-                    onClick = { launchAndFeedback(it) },
-                    onLongClick = { a, _ -> showAppActionDialog(a) }
-                )
-                tile.iconView.setImageBitmap(repository.loadIcon(app, iconPx, settings.iconShape))
-                grid.addView(tile)
+                when (entry) {
+                    is HomeEntryData.Folder -> {
+                        val fTile = SoraFolderTile(root.context)
+                        fTile.layoutParams = lp
+                        fTile.bind(
+                            folder = entry.folder,
+                            iconSizeDp = settings.iconSizeDp,
+                            iconCornerPct = settings.iconCornerPct,
+                            glassOpacityPct = settings.dockGlassOpacityPct,
+                            showLabel = settings.showLabels,
+                            palette = palette,
+                            animScale = settings.animationScale,
+                            loadIcon = { a, sz -> repository.loadIcon(a, sz, settings.iconShape, settings.iconCornerPct) },
+                            onOpenFolder = { openFolderOverlay(it) }
+                        )
+                        grid.addView(fTile)
+                    }
+                    is HomeEntryData.App -> {
+                        val tile = SoraIconTile(root.context)
+                        tile.layoutParams = lp
+                        tile.bind(
+                            app = entry.app,
+                            iconSizeDp = settings.iconSizeDp,
+                            showLabel = settings.showLabels,
+                            textColor = Color.WHITE,
+                            overWallpaper = true,
+                            animScale = settings.animationScale,
+                            onClick = { launchAndFeedback(it) },
+                            onLongClick = { a, _ -> showAppActionDialog(a) }
+                        )
+                        tile.iconView.setImageBitmap(
+                            repository.loadIcon(entry.app, iconPx, settings.iconShape, settings.iconCornerPct)
+                        )
+                        grid.addView(tile)
+                    }
+                }
             }
 
             wrapper.addView(grid)

@@ -18,16 +18,11 @@ object SoraBridge {
     external fun searchApps(appsJson: String, query: String, category: String): String
     external fun validateSettings(settingsJson: String): String
     external fun computeHomeLayout(appsJson: String, settingsJson: String): String
+    external fun importCometBackup(backupJson: String): String
 
     fun safeCoreVersion(): String = if (isLoaded) {
         runCatching { getCoreVersion() }.getOrDefault("sora_core (error)")
     } else {
         "sora_core (unavailable)"
-    }
-
-    fun safeGreeting(name: String): String = if (isLoaded) {
-        runCatching { echoGreeting(name) }.getOrDefault("Sora OS")
-    } else {
-        "Sora OS (JVM fallback)"
     }
 }
