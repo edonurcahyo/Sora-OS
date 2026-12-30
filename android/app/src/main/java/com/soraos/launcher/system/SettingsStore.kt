@@ -80,10 +80,44 @@ class SettingsStore(private val context: Context) {
         prefs.edit().putString(KEY_WIDGETS, arr.toString()).apply()
     }
 
+    fun loadMediaWidgets(): List<MediaWidgetPlacement> {
+        val raw = prefs.getString(KEY_MEDIA_WIDGETS, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        MediaWidgetPlacement(
+                            id = o.optString("id"),
+                            type = o.optString("type"),
+                            uri = o.optString("uri"),
+                            heightDp = o.optInt("heightDp", 180).coerceIn(80, 480)
+                        )
+                    )
+                }
+            }.filter { it.id.isNotBlank() && it.uri.isNotBlank() }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveMediaWidgets(items: List<MediaWidgetPlacement>) {
+        val arr = JSONArray()
+        items.forEach {
+            arr.put(JSONObject().apply {
+                put("id", it.id)
+                put("type", it.type)
+                put("uri", it.uri)
+                put("heightDp", it.heightDp)
+            })
+        }
+        prefs.edit().putString(KEY_MEDIA_WIDGETS, arr.toString()).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "sora_os_prefs"
         private const val KEY_SETTINGS = "settings_json"
         private const val KEY_WIDGETS = "widgets_json"
+        private const val KEY_MEDIA_WIDGETS = "media_widgets_json"
         private const val KEY_COMET_SEEDED = "comet_preset_v2_seeded"
     }
 }

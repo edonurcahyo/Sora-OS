@@ -38,12 +38,14 @@ import com.soraos.launcher.system.AppRepository
 import com.soraos.launcher.system.HomeEntryData
 import com.soraos.launcher.system.HomeFolderData
 import com.soraos.launcher.system.HomeLayoutData
+import com.soraos.launcher.system.MediaWidgetPlacement
 import com.soraos.launcher.system.SettingsStore
 import com.soraos.launcher.system.SoraSettingsData
 import com.soraos.launcher.system.WidgetPlacement
 import com.soraos.launcher.theme.SoraPalette
 import com.soraos.launcher.theme.SoraTheme
 import com.soraos.launcher.ui.AppDrawerOverlay
+import com.soraos.launcher.ui.HomeEditOverlay
 import com.soraos.launcher.ui.PageIndicatorView
 import com.soraos.launcher.ui.SettingsActivity
 import com.soraos.launcher.ui.SoraFolderTile
@@ -52,6 +54,7 @@ import com.soraos.launcher.ui.WidgetsPageView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
@@ -65,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appWidgetHost: AppWidgetHost
     private lateinit var appWidgetManager: AppWidgetManager
     private var widgets: MutableList<WidgetPlacement> = mutableListOf()
+    private var mediaWidgets: MutableList<MediaWidgetPlacement> = mutableListOf()
 
     private lateinit var rootFrame: FrameLayout
     private lateinit var homeScrim: View
@@ -75,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dockContainer: LinearLayout
     private lateinit var folderOverlay: FrameLayout
     private lateinit var drawerOverlay: AppDrawerOverlay
+    private lateinit var homeEditOverlay: HomeEditOverlay
     private lateinit var gestureDetector: GestureDetector
 
     private val pagerAdapter = HomePagerAdapter()
@@ -102,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         settings = store.load()
         palette = SoraTheme.resolve(this, settings.themeMode, settings.accentColor)
         widgets = store.loadWidgets().toMutableList()
+        mediaWidgets = store.loadMediaWidgets().toMutableList()
 
         appWidgetManager = AppWidgetManager.getInstance(this)
         appWidgetHost = AppWidgetHost(this, APPWIDGET_HOST_ID)
@@ -288,11 +294,36 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        homeEditOverlay = HomeEditOverlay(
+            context = this,
+            onWallpaper = {
+                runCatching {
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Choose Wallpaper"))
+                }
+            },
+            onHome = { homeEditOverlay.hide() },
+            onWidgets = {
+                homeEditOverlay.hide()
+                pager.setCurrentItem(homeLayout.pages.size, true)
+            },
+            onSettings = {
+                homeEditOverlay.hide()
+                startActivity(Intent(this, SettingsActivity::class.java))
+            },
+            onDone = { homeEditOverlay.hide() }
+        ).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
         rootFrame.addView(homeScrim)
         rootFrame.addView(pager)
         rootFrame.addView(bottomArea)
         rootFrame.addView(folderOverlay)
         rootFrame.addView(drawerOverlay)
+        rootFrame.addView(homeEditOverlay)
         setContentView(rootFrame)
 
         ViewCompat.setOnApplyWindowInsetsListener(rootFrame) { _, insets ->
@@ -328,6 +359,9 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("ClickableViewAccessibility")
     private var isPagerDragging = false
+    private var lastTapAt = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
 
     private fun setupGestures() {
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
@@ -338,7 +372,7 @@ class MainActivity : AppCompatActivity() {
         gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onLongPress(e: MotionEvent) {
                 if (!isPagerDragging && drawerOverlay.visibility != View.VISIBLE && e.y > topInsetPx + SoraTheme.dpF(this@MainActivity, 40f)) {
-                    showHomeMenuDialog()
+                    homeEditOverlay.show()
                 }
             }
 
@@ -376,6 +410,22 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (drawerOverlay.visibility != View.VISIBLE && folderOverlay.visibility != View.VISIBLE) {
             gestureDetector.onTouchEvent(ev)
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN &&
+            homeEditOverlay.visibility != View.VISIBLE
+        ) {
+            val now = System.currentTimeMillis()
+            val isDoubleTap = now - lastTapAt in 1..320 &&
+                abs(ev.x - lastTapX) < SoraTheme.dpF(this, 72f) &&
+                abs(ev.y - lastTapY) < SoraTheme.dpF(this, 72f)
+            if (isDoubleTap) {
+                lastTapAt = 0L
+                startActivity(Intent(this, com.soraos.launcher.ui.LockScreenActivity::class.java))
+            } else {
+                lastTapAt = now
+                lastTapX = ev.x
+                lastTapY = ev.y
+            }
         }
         return super.dispatchTouchEvent(ev)
     }
@@ -430,7 +480,7 @@ class MainActivity : AppCompatActivity() {
             this,
             dockFill,
             dockBorder,
-            settings.dockCornerDp.toFloat()
+            999f
         )
         searchPill.visibility = if (settings.showSearchPill) View.VISIBLE else View.GONE
         searchPill.background = SoraTheme.glassBackground(
@@ -684,9 +734,46 @@ class MainActivity : AppCompatActivity() {
         startActivityForResult(pickIntent, REQ_PICK_WIDGET)
     }
 
+    private fun startMediaPicker(type: String) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            this.type = if (type == "photo") "image/*" else "video/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(if (type == "photo") "image/*" else "video/*"))
+        }
+        val requestCode = if (type == "photo") REQ_PICK_PHOTO else REQ_PICK_VIDEO
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, requestCode)
+    }
+
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_PICK_PHOTO || requestCode == REQ_PICK_VIDEO) {
+            if (resultCode == Activity.RESULT_OK) {
+                val uri = data?.data
+                if (uri != null) {
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    val type = if (requestCode == REQ_PICK_PHOTO) "photo" else "video"
+                    mediaWidgets.add(
+                        MediaWidgetPlacement(
+                            id = UUID.randomUUID().toString(),
+                            type = type,
+                            uri = uri.toString()
+                        )
+                    )
+                    store.saveMediaWidgets(mediaWidgets)
+                    pagerAdapter.notifyItemChanged(homeLayout.pages.size)
+                    pager.setCurrentItem(homeLayout.pages.size, true)
+                }
+            }
+            return
+        }
         val widgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
         if (resultCode == Activity.RESULT_OK && widgetId != -1) {
             when (requestCode) {
@@ -781,10 +868,17 @@ class MainActivity : AppCompatActivity() {
                     appWidgetHost = appWidgetHost,
                     appWidgetManager = appWidgetManager,
                     onAddWidget = { startWidgetPicker() },
+                    onAddPhotoWidget = { startMediaPicker("photo") },
+                    onAddVideoWidget = { startMediaPicker("video") },
                     onRemoveWidget = { id ->
                         widgets.removeAll { it.appWidgetId == id }
                         store.saveWidgets(widgets)
                         runCatching { appWidgetHost.deleteAppWidgetId(id) }
+                        notifyItemChanged(position)
+                    },
+                    onRemoveMediaWidget = { id ->
+                        mediaWidgets.removeAll { it.id == id }
+                        store.saveMediaWidgets(mediaWidgets)
                         notifyItemChanged(position)
                     },
                     onResizeWidget = { id, newH ->
@@ -796,7 +890,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 )
-                widgetPage.render(widgets, palette, topInsetPx)
+                widgetPage.render(widgets, mediaWidgets, palette, topInsetPx)
                 root.addView(widgetPage, FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
@@ -825,16 +919,35 @@ class MainActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     setPadding(0, SoraTheme.dp(root.context, 8f), 0, SoraTheme.dp(root.context, 20f))
-                    setOnClickListener {
-                        runCatching {
-                            startActivity(Intent("android.intent.action.SHOW_ALARMS"))
+                    var dragStartY = 0f
+                    var dragStartTranslationY = 0f
+                    var dragged = false
+                    setOnTouchListener { view, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                dragStartY = event.rawY
+                                dragStartTranslationY = view.translationY
+                                dragged = false
+                            }
+                            MotionEvent.ACTION_MOVE -> {
+                                val delta = event.rawY - dragStartY
+                                if (abs(delta) > SoraTheme.dpF(root.context, 8f)) {
+                                    dragged = true
+                                    view.translationY = (dragStartTranslationY + delta)
+                                        .coerceIn(0f, SoraTheme.dpF(root.context, 260f))
+                                }
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                if (dragged) view.performClick()
+                            }
                         }
+                        true
                     }
                 }
                 val clock = TextView(root.context).apply {
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, settings.clockSizeSp.toFloat())
-                    typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, (settings.clockSizeSp * 2.35f).coerceAtMost(160f))
+                    typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
                     fontFeatureSettings = "tnum"
                     letterSpacing = -0.03f
                     includeFontPadding = false
@@ -933,5 +1046,7 @@ class MainActivity : AppCompatActivity() {
         private const val APPWIDGET_HOST_ID = 1042
         private const val REQ_PICK_WIDGET = 2001
         private const val REQ_CONFIGURE_WIDGET = 2002
+        private const val REQ_PICK_PHOTO = 2003
+        private const val REQ_PICK_VIDEO = 2004
     }
 }

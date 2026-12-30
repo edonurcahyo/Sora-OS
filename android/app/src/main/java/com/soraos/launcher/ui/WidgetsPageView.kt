@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -15,7 +16,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.VideoView
 import com.soraos.launcher.R
+import com.soraos.launcher.system.MediaWidgetPlacement
 import com.soraos.launcher.system.WidgetPlacement
 import com.soraos.launcher.theme.SoraPalette
 import com.soraos.launcher.theme.SoraTheme
@@ -29,7 +32,10 @@ class WidgetsPageView(
     private val appWidgetHost: AppWidgetHost,
     private val appWidgetManager: AppWidgetManager,
     private val onAddWidget: () -> Unit,
+    private val onAddPhotoWidget: () -> Unit,
+    private val onAddVideoWidget: () -> Unit,
     private val onRemoveWidget: (Int) -> Unit,
+    private val onRemoveMediaWidget: (String) -> Unit,
     private val onResizeWidget: (Int, Int) -> Unit
 ) : ScrollView(context) {
 
@@ -51,6 +57,7 @@ class WidgetsPageView(
 
     fun render(
         widgets: List<WidgetPlacement>,
+        mediaWidgets: List<MediaWidgetPlacement>,
         palette: SoraPalette,
         topInsetPx: Int
     ) {
@@ -110,7 +117,20 @@ class WidgetsPageView(
         header.addView(addBtn)
         container.addView(header)
 
-        if (widgets.isEmpty()) {
+        val mediaActions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = SoraTheme.dp(context, 14f)
+            }
+        }
+        mediaActions.addView(createMediaAction("Photo", onAddPhotoWidget, palette))
+        mediaActions.addView(createMediaAction("Video", onAddVideoWidget, palette))
+        container.addView(mediaActions)
+
+        if (widgets.isEmpty() && mediaWidgets.isEmpty()) {
             val emptyCard = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -201,7 +221,7 @@ class WidgetsPageView(
                 setBackgroundColor(Color.TRANSPARENT)
                 setColorFilter(palette.destructive)
                 contentDescription = context.getString(R.string.widget_remove)
-                layoutParams = LinearLayout.LayoutParams(SoraTheme.dp(context, 40f), SoraTheme.dp(context, 40f))
+                layoutParams = LinearLayout.LayoutParams(SoraTheme.dp(context, 48f), SoraTheme.dp(context, 48f))
                 setOnClickListener { onRemoveWidget(wp.appWidgetId) }
             }
             bar.addView(wLabel)
@@ -226,5 +246,82 @@ class WidgetsPageView(
             card.addView(hostHolder)
             container.addView(card)
         }
+
+        mediaWidgets.forEach { media ->
+            val card = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = SoraTheme.glassBackground(context, palette.glassDock, palette.glassBorder, 24f)
+                setPadding(SoraTheme.dp(context, 10f), SoraTheme.dp(context, 8f), SoraTheme.dp(context, 10f), SoraTheme.dp(context, 10f))
+                layoutParams = LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = SoraTheme.dp(context, 14f)
+                }
+            }
+            val bar = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = SoraTheme.dp(context, 48f)
+            }
+            val label = TextView(context).apply {
+                text = media.type.replaceFirstChar { it.uppercase() }
+                setTextColor(if (palette.isDark) palette.textPrimary else palette.textPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val remove = ImageButton(context).apply {
+                setImageResource(R.drawable.ic_close)
+                setBackgroundColor(Color.TRANSPARENT)
+                setColorFilter(palette.destructive)
+                contentDescription = "Remove ${media.type} widget"
+                layoutParams = LinearLayout.LayoutParams(SoraTheme.dp(context, 48f), SoraTheme.dp(context, 48f))
+                setOnClickListener { onRemoveMediaWidget(media.id) }
+            }
+            bar.addView(label)
+            bar.addView(remove)
+            card.addView(bar)
+
+            val holder = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    SoraTheme.dp(context, media.heightDp.toFloat())
+                )
+            }
+            if (media.type == "photo") {
+                holder.addView(ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setImageURI(Uri.parse(media.uri))
+                    layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                })
+            } else {
+                holder.addView(VideoView(context).apply {
+                    setVideoURI(Uri.parse(media.uri))
+                    layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                    setOnPreparedListener { it.isLooping = true; it.start() }
+                })
+            }
+            card.addView(holder)
+            container.addView(card)
+        }
+    }
+
+    private fun createMediaAction(
+        label: String,
+        onClick: () -> Unit,
+        palette: SoraPalette
+    ): TextView = TextView(context).apply {
+        text = label
+        gravity = Gravity.CENTER
+        minHeight = SoraTheme.dp(context, 48f)
+        setPadding(SoraTheme.dp(context, 18f), 0, SoraTheme.dp(context, 18f), 0)
+        setTextColor(if (palette.isDark) palette.textPrimary else palette.textPrimary)
+        typeface = Typeface.DEFAULT_BOLD
+        background = SoraTheme.glassBackground(context, palette.glassDock, palette.glassBorder, 999f)
+        layoutParams = LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = SoraTheme.dp(context, 8f)
+        }
+        setOnClickListener { onClick() }
     }
 }

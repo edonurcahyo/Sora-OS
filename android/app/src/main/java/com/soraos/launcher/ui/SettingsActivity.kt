@@ -87,7 +87,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         palette = SoraTheme.resolve(this, settings.themeMode, settings.accentColor)
-        root.setBackgroundColor(palette.bgSurface)
+        root.setBackgroundColor(if (palette.isDark) Color.parseColor("#050505") else palette.bgSurface)
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
@@ -121,7 +121,7 @@ class SettingsActivity : AppCompatActivity() {
         val title = TextView(this).apply {
             text = getString(R.string.settings_title)
             setTextColor(palette.textPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = SoraTheme.dp(this@SettingsActivity, 4f)
@@ -132,6 +132,8 @@ class SettingsActivity : AppCompatActivity() {
         root.addView(header, 0)
 
         content.removeAllViews()
+
+        addCometStyleOverview()
 
         // Appearance Section
         addSectionTitle("Appearance")
@@ -197,6 +199,10 @@ class SettingsActivity : AppCompatActivity() {
                 runCatching {
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Choose Wallpaper"))
                 }
+            }
+            addDivider(card)
+            addActionRow(card, "Lock Screen Preview", "Open the Comet-style in-launcher lock screen") {
+                startActivity(Intent(this, LockScreenActivity::class.java))
             }
             addDivider(card)
             addActionRow(
@@ -409,10 +415,143 @@ class SettingsActivity : AppCompatActivity() {
         content.addView(tv)
     }
 
+    private fun addCometStyleOverview() {
+        val accountCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = SoraTheme.dp(this@SettingsActivity, 88f)
+            setPadding(
+                SoraTheme.dp(this@SettingsActivity, 18f),
+                SoraTheme.dp(this@SettingsActivity, 14f),
+                SoraTheme.dp(this@SettingsActivity, 18f),
+                SoraTheme.dp(this@SettingsActivity, 14f)
+            )
+            background = SoraTheme.glassBackground(
+                this@SettingsActivity,
+                Color.parseColor("#171717"),
+                Color.parseColor("#30FFFFFF"),
+                28f
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = SoraTheme.dp(this@SettingsActivity, 18f)
+            }
+        }
+        val accountIcon = TextView(this).apply {
+            text = "S"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = SoraTheme.glassBackground(
+                this@SettingsActivity,
+                Color.parseColor("#6D5CE7"),
+                Color.TRANSPARENT,
+                999f,
+                0f
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                SoraTheme.dp(this@SettingsActivity, 56f),
+                SoraTheme.dp(this@SettingsActivity, 56f)
+            )
+        }
+        val accountCopy = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = SoraTheme.dp(this@SettingsActivity, 18f)
+            }
+        }
+        accountCopy.addView(TextView(this).apply {
+            text = "Sign in with Comet ID"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        accountCopy.addView(TextView(this).apply {
+            text = "Connect your account and sync preferences"
+            setTextColor(Color.parseColor("#A7A7A7"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        })
+        accountCard.addView(accountIcon)
+        accountCard.addView(accountCopy)
+        accountCard.addView(TextView(this).apply {
+            text = "›"
+            setTextColor(Color.parseColor("#A7A7A7"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+        })
+        content.addView(accountCard)
+
+        val deviceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(
+                SoraTheme.dp(this@SettingsActivity, 20f),
+                SoraTheme.dp(this@SettingsActivity, 24f),
+                SoraTheme.dp(this@SettingsActivity, 20f),
+                SoraTheme.dp(this@SettingsActivity, 24f)
+            )
+            background = SoraTheme.glassBackground(
+                this@SettingsActivity,
+                Color.parseColor("#101010"),
+                Color.parseColor("#26FFFFFF"),
+                28f
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = SoraTheme.dp(this@SettingsActivity, 18f)
+            }
+        }
+        deviceCard.addView(TextView(this).apply {
+            text = Build.MODEL
+            setTextColor(Color.parseColor("#A7A7A7"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        })
+        deviceCard.addView(TextView(this).apply {
+            text = "Sora OS"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 42f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        deviceCard.addView(TextView(this).apply {
+            text = "Version ${packageManager.getPackageInfo(packageName, 0).versionName}"
+            setTextColor(Color.parseColor("#A7A7A7"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        })
+        val status = TextView(this).apply {
+            text = "Version is up to date"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT_BOLD
+            minHeight = SoraTheme.dp(this@SettingsActivity, 48f)
+            setPadding(SoraTheme.dp(this@SettingsActivity, 22f), 0, SoraTheme.dp(this@SettingsActivity, 22f), 0)
+            background = SoraTheme.glassBackground(
+                this@SettingsActivity,
+                Color.parseColor("#2A2A2A"),
+                Color.parseColor("#40FFFFFF"),
+                999f
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = SoraTheme.dp(this@SettingsActivity, 18f)
+            }
+        }
+        deviceCard.addView(status)
+        content.addView(deviceCard)
+    }
+
     private fun addCard(builder: (LinearLayout) -> Unit) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = SoraTheme.glassBackground(this@SettingsActivity, palette.bgCard, palette.glassBorder, 20f)
+            val fill = if (palette.isDark) Color.parseColor("#161616") else palette.bgCard
+            val border = if (palette.isDark) Color.parseColor("#26FFFFFF") else palette.glassBorder
+            background = SoraTheme.glassBackground(this@SettingsActivity, fill, border, 24f)
         }
         builder(card)
         content.addView(card)

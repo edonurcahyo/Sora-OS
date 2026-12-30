@@ -296,3 +296,10 @@ data class WidgetPlacement(
     val appWidgetId: Int,
     val heightDp: Int = 180
 )
+
+data class MediaWidgetPlacement(
+    val id: String,
+    val type: String,
+    val uri: String,
+    val heightDp: Int = 180
+)

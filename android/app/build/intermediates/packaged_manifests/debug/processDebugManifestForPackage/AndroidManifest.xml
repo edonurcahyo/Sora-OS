@@ -71,6 +71,13 @@
             android:parentActivityName="com.soraos.launcher.MainActivity"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.SoraOS.Settings" />
+        <activity
+            android:name="com.soraos.launcher.ui.LockScreenActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.SoraOS.Launcher"
+            android:turnScreenOn="true" />
 
         <provider
             android:name="androidx.startup.InitializationProvider"
